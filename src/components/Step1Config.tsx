@@ -508,33 +508,44 @@ export function Step1Config({
   }, [handleAddTagsClick])
   if (!file) {
     return (
-      <div
-        className={`m-4 relative border-2 border-dashed rounded-lg p-8 text-center transition-colors cursor-pointer ${
-          isDragging
-            ? 'border-blue-500 bg-blue-50 dark:border-blue-400 dark:bg-blue-900/20'
-            : 'border-border hover:border-border/60 hover:bg-muted/50'
-        }`}
-        onDragOver={handleDragOver}
-        onDragLeave={handleDragLeave}
-        onDrop={handleDrop}
-        onClick={() => fileInputRef.current?.click()}>
-        {/* 隐藏的文件输入 - 始终存在 */}
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept=".epub,.pdf"
-          onChange={handleFileChange}
-          className="hidden"
-        />
-        <Upload className="h-12 w-12 mx-auto mb-3 text-muted-foreground" />
-        <h3 className="text-lg font-semibold mb-1">{t('upload.title')}</h3>
-        <p className="text-sm text-muted-foreground mb-2">
-          {t('upload.description')}
-        </p>
-        <p className="text-xs text-muted-foreground/80">
-          {t('upload.dragDropHint')}
-        </p>
-      </div>
+      <>
+        <div className="px-4 pt-8 mb-8">
+          <h1 className="text-2xl font-semibold text-foreground flex items-center gap-3">
+            <BookOpen className="h-6 w-6 text-foreground/80" />
+            {t('summary.title')}
+          </h1>
+          <p className="text-sm text-muted-foreground mt-1">
+            {t('summary.description')}
+          </p>
+        </div>
+        <div
+          className={`m-4 relative border-2 border-dashed rounded-lg p-8 text-center transition-colors cursor-pointer ${
+            isDragging
+              ? 'border-blue-500 bg-blue-50 dark:border-blue-400 dark:bg-blue-900/20'
+              : 'border-border hover:border-border/60 hover:bg-muted/50'
+          }`}
+          onDragOver={handleDragOver}
+          onDragLeave={handleDragLeave}
+          onDrop={handleDrop}
+          onClick={() => fileInputRef.current?.click()}>
+          {/* 隐藏的文件输入 - 始终存在 */}
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept=".epub,.pdf"
+            onChange={handleFileChange}
+            className="hidden"
+          />
+          <Upload className="h-12 w-12 mx-auto mb-3 text-muted-foreground" />
+          <h3 className="text-lg font-semibold mb-1">{t('upload.title')}</h3>
+          <p className="text-sm text-muted-foreground mb-2">
+            {t('upload.description')}
+          </p>
+          <p className="text-xs text-muted-foreground/80">
+            {t('upload.dragDropHint')}
+          </p>
+        </div>
+      </>
     )
   }
   return (

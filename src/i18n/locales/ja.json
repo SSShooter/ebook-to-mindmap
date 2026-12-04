@@ -23,6 +23,10 @@
     "settings": "設定",
     "chatWithBook": "本と対話"
   },
+  "summary": {
+    "title": "AI 要約",
+    "description": "EPUB または PDF をアップロードして、AI 要約とマインドマップを生成します"
+  },
   "upload": {
     "title": "ファイルのアップロードと設定",
     "description": "EPUB または PDF ファイルを選択し、AI サービスを設定します",

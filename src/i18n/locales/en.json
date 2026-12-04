@@ -23,6 +23,10 @@
     "settings": "Settings",
     "chatWithBook": "Talk with Book"
   },
+  "summary": {
+    "title": "AI Summary",
+    "description": "Upload an EPUB or PDF to generate AI summaries and mind maps"
+  },
   "upload": {
     "title": "File Upload & Configuration",
     "description": "Select EPUB or PDF file and configure AI service",

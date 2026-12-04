@@ -23,6 +23,10 @@
     "settings": "Einstellungen",
     "chatWithBook": "Mit Buch chatten"
   },
+  "summary": {
+    "title": "KI-Zusammenfassung",
+    "description": "EPUB- oder PDF-Datei hochladen und KI-Zusammenfassungen sowie Mindmaps erstellen"
+  },
   "upload": {
     "title": "Datei-Upload & Konfiguration",
     "description": "Wählen Sie eine EPUB- oder PDF-Datei und konfigurieren Sie den KI-Dienst",

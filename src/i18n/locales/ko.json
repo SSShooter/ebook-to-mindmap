@@ -23,6 +23,10 @@
     "settings": "설정",
     "chatWithBook": "책과 대화"
   },
+  "summary": {
+    "title": "AI 요약",
+    "description": "EPUB 또는 PDF를 업로드하여 AI 요약과 마인드맵을 생성하세요"
+  },
   "upload": {
     "title": "파일 업로드 및 설정",
     "description": "EPUB 또는 PDF 파일을 선택하고 AI 서비스를 설정하세요",

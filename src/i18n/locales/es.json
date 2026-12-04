@@ -23,6 +23,10 @@
     "settings": "Ajustes",
     "chatWithBook": "Hablar con el libro"
   },
+  "summary": {
+    "title": "Resumen IA",
+    "description": "Sube un archivo EPUB o PDF para generar resúmenes IA y mapas mentales"
+  },
   "upload": {
     "title": "Subir archivo y configuración",
     "description": "Seleccione un archivo EPUB o PDF y configure el servicio de IA",

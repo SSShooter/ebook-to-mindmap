@@ -23,6 +23,10 @@
     "settings": "设置",
     "chatWithBook": "与书对话"
   },
+  "summary": {
+    "title": "AI 总结",
+    "description": "上传 EPUB 或 PDF 文件，生成 AI 总结与思维导图"
+  },
   "upload": {
     "title": "文件上传与配置",
     "description": "选择 EPUB 或 PDF 文件并配置 AI 服务",
