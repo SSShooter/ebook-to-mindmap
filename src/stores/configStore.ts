@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import type { SupportedLanguage } from '../services/prompts/utils'
 import type { AIProvider, AIConfig } from '../types/ai'
+import { useModelStore } from './modelStore'
 
 // 处理选项接口
 interface ProcessingOptions {
@@ -179,13 +180,20 @@ export const getDefaultModelFromStorage = (): AIConfig | null => {
 }
 
 // 导出便捷的选择器
-export const useAIConfig = () => {
+export const useAIConfig = (): AIConfig => {
   const configStoreAIConfig = useConfigStore((state) => state.aiConfig)
+  // 订阅 modelStore，保证在 /models 修改默认模型后常驻挂载的页面也能立即拿到新值
+  const models = useModelStore((state) => state.models)
+  const defaultModel = models.find((m) => m.isDefault)
 
-  // Try to get default model from model store first
-  const defaultModel = getDefaultModelFromStorage()
+  if (!defaultModel) return configStoreAIConfig
 
-  return defaultModel || configStoreAIConfig
+  return {
+    provider: defaultModel.provider,
+    apiKey: defaultModel.apiKey,
+    apiUrl: defaultModel.apiUrl,
+    model: defaultModel.model,
+  }
 }
 
 export const useProcessingOptions = () =>

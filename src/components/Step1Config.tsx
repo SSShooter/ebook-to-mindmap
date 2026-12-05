@@ -1,4 +1,5 @@
 import { useState, useCallback, useEffect, useRef } from 'react'
+import { useLocation } from 'wouter'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
@@ -84,6 +85,7 @@ export function Step1Config({
   onError,
 }: Step1ConfigProps) {
   const { t } = useTranslation()
+  const [location] = useLocation()
   const [selectedChapters, setSelectedChapters] = useState<Set<string>>(
     new Set()
   )
@@ -495,7 +497,10 @@ export function Step1Config({
       : null
 
   // 监听 Ctrl+G 快捷键打开标签对话框
+  // 首页常驻挂载后，隐藏状态下不应响应快捷键
   useEffect(() => {
+    if (location !== '/') return
+
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.ctrlKey && e.key === 'g') {
         e.preventDefault()
@@ -505,7 +510,7 @@ export function Step1Config({
 
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [handleAddTagsClick])
+  }, [handleAddTagsClick, location])
   if (!file) {
     return (
       <>

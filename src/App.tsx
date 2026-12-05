@@ -1,4 +1,4 @@
-import { Route, Switch } from 'wouter'
+import { Route, Switch, useLocation } from 'wouter'
 import { Toaster } from '@/components/ui/sonner'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { ThemeProvider } from '@/contexts/ThemeContext'
@@ -18,6 +18,7 @@ import { TokenDanceOAuthBridge } from './components/TokenDanceOAuthBridge'
 
 function App() {
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false)
+  const [location] = useLocation()
   const { fetchUser } = useAuthStore()
 
   useEffect(() => {
@@ -66,15 +67,24 @@ function App() {
               </button>
             </div>
 
-            <Switch>
-              <Route path="/" component={SummaryPage} />
-              <Route path="/models" component={ModelsPage} />
-              <Route path="/custom-prompts" component={CustomPromptsPage} />
-              <Route path="/cache" component={CacheManagementPage} />
-              {import.meta.env.DEV && <Route path="/chat" component={ChatPage} />}
-              <Route path="/desktop-auth" component={DesktopAuthPage} />
-              <Route path="/settings" component={SettingsPage} />
-            </Switch>
+            {/* 首页常驻挂载：切换到其他路由时只隐藏、不卸载，
+                保留已选文件、已提取章节、勾选/标签、生成结果与进行中的任务 */}
+            <div className={location === '/' ? 'flex-1 flex min-h-0' : 'hidden'}>
+              <SummaryPage />
+            </div>
+
+            {location !== '/' && (
+              <Switch>
+                <Route path="/models" component={ModelsPage} />
+                <Route path="/custom-prompts" component={CustomPromptsPage} />
+                <Route path="/cache" component={CacheManagementPage} />
+                {import.meta.env.DEV && (
+                  <Route path="/chat" component={ChatPage} />
+                )}
+                <Route path="/desktop-auth" component={DesktopAuthPage} />
+                <Route path="/settings" component={SettingsPage} />
+              </Switch>
+            )}
           </div>
         </div>
       </TooltipProvider>
