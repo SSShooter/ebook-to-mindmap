@@ -12,7 +12,8 @@
     "tauri": "tauri",
     "tauri:dev": "tauri dev",
     "tauri:build": "tauri build",
-    "update:providers": "node scripts/sync-providers.mjs"
+    "update:providers": "node scripts/sync-providers.mjs",
+    "changelog:preview": "node scripts/generate-changelog.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.1.1",

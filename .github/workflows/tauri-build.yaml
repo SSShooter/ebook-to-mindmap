@@ -1,65 +1,153 @@
-name: 'tauri-build'
+name: 'publish'
 
 on:
-  push:
-    branches:
-      - release
   workflow_dispatch:
 
-# This workflow will trigger on each push to the `release` branch to create or update a GitHub release, build your app, and upload the artifacts to the release.
+# 手动从 Actions 触发发版：
+# 1. prepare：校验 tauri.conf.json 与 Cargo.toml 版本号，清理同版本旧 release/tag，拉取上个 tag 至今的 git log 生成 changelog 并创建 draft release
+# 2. publish-tauri：多平台并发构建（macOS arm64/x64、Linux、Windows x64/arm64）并上传产物到同一个 draft release
+# 3. publish：全部平台构建成功后自动将 draft release 转为正式发布（同时自动打上 vX.Y.Z tag）
+
+concurrency:
+  group: publish-release
+  cancel-in-progress: false
 
 jobs:
+  prepare:
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.get_version.outputs.version }}
+      release_id: ${{ steps.create_release.outputs.result }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Setup node
+        uses: actions/setup-node@v6
+        with:
+          node-version: lts/*
+
+      - name: Get version and generate changelog from git log
+        id: get_version
+        run: |
+          VERSION=$(jq -r .version src-tauri/tauri.conf.json)
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          node scripts/generate-changelog.mjs \
+            --check-version \
+            --version "$VERSION" \
+            --repo "${{ github.repository }}" \
+            --output release-notes.md
+          echo "=== Generated Release Notes (v$VERSION) ==="
+          cat release-notes.md
+
+      - name: Cleanup old release/tag and create draft release
+        id: create_release
+        uses: actions/github-script@v7
+        with:
+          result-encoding: string
+          script: |
+            const fs = require('node:fs')
+            const version = '${{ steps.get_version.outputs.version }}'
+            const tag = `v${version}`
+            const { owner, repo } = context.repo
+
+            const releases = await github.paginate(github.rest.repos.listReleases, {
+              owner,
+              repo,
+              per_page: 100,
+            })
+            for (const rel of releases) {
+              if (rel.tag_name === tag) {
+                core.info(`Deleting existing release #${rel.id} (${tag}, draft=${rel.draft})`)
+                await github.rest.repos.deleteRelease({ owner, repo, release_id: rel.id })
+              }
+            }
+
+            try {
+              await github.rest.git.deleteRef({ owner, repo, ref: `tags/${tag}` })
+              core.info(`Deleted existing tag ${tag}`)
+            } catch (err) {
+              if (err.status !== 404 && err.status !== 422) throw err
+            }
+
+            const body = fs.readFileSync('release-notes.md', 'utf8')
+            const { data } = await github.rest.repos.createRelease({
+              owner,
+              repo,
+              tag_name: tag,
+              target_commitish: context.sha,
+              name: tag,
+              body,
+              draft: true,
+              prerelease: false,
+            })
+            core.info(`Created draft release #${data.id} for ${tag}`)
+            return String(data.id)
+
   publish-tauri:
+    needs: prepare
     permissions:
       contents: write
     strategy:
       fail-fast: false
       matrix:
         include:
-          - platform: 'macos-latest' # for Arm based macs (M1 and above).
+          - platform: 'macos-latest' # Apple Silicon (M1+)
             args: '--target aarch64-apple-darwin'
-          - platform: 'macos-latest' # for Intel based macs.
+            rustTargets: 'aarch64-apple-darwin,x86_64-apple-darwin'
+          - platform: 'macos-latest' # Intel Mac
             args: '--target x86_64-apple-darwin'
+            rustTargets: 'aarch64-apple-darwin,x86_64-apple-darwin'
           - platform: 'ubuntu-22.04'
             args: ''
-          - platform: 'windows-2022'
+            rustTargets: ''
+          - platform: 'windows-2022' # x64
             args: ''
+            rustTargets: ''
+          # arm64 交叉编译：windows-2022 自带 VC.Tools.ARM64。显式 --bundles nsis，
+          # 避免 bundle.targets: "all" 把 arm64 的 MSI(WiX) 也跑一遍（支持性没保证）。
+          - platform: 'windows-2022'
+            args: '--target aarch64-pc-windows-msvc --bundles nsis'
+            rustTargets: 'aarch64-pc-windows-msvc'
 
     runs-on: ${{ matrix.platform }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
       - name: Setup pnpm
         uses: pnpm/action-setup@v4
 
-      - name: setup node
-        uses: actions/setup-node@v4
+      - name: Setup node
+        uses: actions/setup-node@v6
         with:
           node-version: lts/*
           cache: 'pnpm'
 
-      - name: install Rust stable
+      - name: Install Rust stable
         uses: dtolnay/rust-toolchain@stable
         with:
-          # Those targets are only used on macos runners so it's in an `if` to slightly speed up windows and linux builds.
-          targets: ${{ matrix.platform == 'macos-latest' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
+          # 每个 matrix 项自带 rustTargets：mac 两个 darwin、windows arm64 一个，
+          # x64 windows / linux 留空（用 host target，不装额外 target）。
+          targets: ${{ matrix.rustTargets }}
 
       - name: Rust cache
         uses: swatinem/rust-cache@v2
         with:
           workspaces: './src-tauri -> target'
 
-      - name: install dependencies (ubuntu only)
-        if: matrix.platform == 'ubuntu-22.04' # This must match the platform value defined above.
+      - name: Install dependencies (ubuntu only)
+        if: matrix.platform == 'ubuntu-22.04'
         run: |
           sudo apt-get update
           sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
-        # webkitgtk 4.1 is for Tauri v2.
 
-      - name: install frontend dependencies
+      - name: Install frontend dependencies
         run: pnpm install
 
-      - uses: tauri-apps/tauri-action@v0
+      - uses: tauri-apps/tauri-action@v1
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           # 生产后端地址，Vite 构建时内联进前端产物（在仓库 Settings → Secrets and variables → Actions → Variables 配置）
@@ -73,9 +161,30 @@ jobs:
           APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         with:
-          tagName: app-v__VERSION__ # the action automatically replaces \_\_VERSION\_\_ with the app version.
-          releaseName: 'ebook-to-mindmap v__VERSION__'
-          releaseBody: 'See the assets to download this version and install.'
-          releaseDraft: true
-          prerelease: false
+          releaseId: ${{ needs.prepare.outputs.release_id }}
           args: ${{ matrix.args }}
+
+  publish:
+    needs: [prepare, publish-tauri]
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    steps:
+      - name: Publish GitHub Release
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const { owner, repo } = context.repo
+            const releaseId = Number('${{ needs.prepare.outputs.release_id }}')
+            const { data } = await github.rest.repos.updateRelease({
+              owner,
+              repo,
+              release_id: releaseId,
+              draft: false,
+              make_latest: 'true',
+            })
+            core.info(`Published release ${data.tag_name}: ${data.html_url}`)
+            await core.summary
+              .addHeading(`Release ${data.tag_name} Published`)
+              .addLink('View GitHub Release', data.html_url)
+              .write()
