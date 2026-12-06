@@ -1,7 +1,7 @@
 import type { ChapterData } from './epubProcessor'
 import type { AIService } from './aiService'
 import type { CacheService } from './cacheService'
-import type { SupportedLanguage } from './prompts/utils'
+import type { OutputLanguageSetting } from './prompts/utils'
 import type { MindElixirData, NodeObj } from 'mind-elixir'
 import type { Summary } from 'node_modules/mind-elixir/dist/types/summary'
 
@@ -107,7 +107,7 @@ export class BookProcessingService {
     group: TempChapterGroup,
     fileName: string,
     bookType: BookType,
-    outputLanguage: SupportedLanguage,
+    outputLanguage: OutputLanguageSetting,
     customPrompt: string,
     useCustomOnly: boolean,
     abortSignal: AbortSignal,
@@ -216,7 +216,7 @@ export class BookProcessingService {
   async processMindMapGroup(
     group: TempChapterGroup,
     fileName: string,
-    outputLanguage: SupportedLanguage,
+    outputLanguage: OutputLanguageSetting,
     customPrompt: string,
     abortSignal: AbortSignal,
     onStreamUpdate: (data: {
@@ -285,7 +285,7 @@ export class BookProcessingService {
   async generateConnections(
     fileName: string,
     chapters: Chapter[],
-    outputLanguage: SupportedLanguage,
+    outputLanguage: OutputLanguageSetting,
     bookType: BookType,
     abortSignal: AbortSignal,
     onStreamUpdate?: (data: { content: string }) => void
@@ -343,7 +343,7 @@ export class BookProcessingService {
     fileName: string,
     bookTitle: string,
     chapters: Chapter[],
-    outputLanguage: SupportedLanguage,
+    outputLanguage: OutputLanguageSetting,
     bookType: BookType,
     abortSignal: AbortSignal,
     onStreamUpdate?: (data: { content: string }) => void
@@ -408,7 +408,7 @@ export class BookProcessingService {
   async generateCharacterRelationship(
     fileName: string,
     chapters: Chapter[],
-    outputLanguage: SupportedLanguage,
+    outputLanguage: OutputLanguageSetting,
     bookType: BookType,
     abortSignal: AbortSignal
   ): Promise<string> {
@@ -520,7 +520,7 @@ export class BookProcessingService {
     fileName: string,
     bookTitle: string,
     chapters: Chapter[],
-    outputLanguage: SupportedLanguage,
+    outputLanguage: OutputLanguageSetting,
     customPrompt: string,
     abortSignal: AbortSignal,
     onStreamUpdate: (data: { mindMap: MindElixirData | null }) => void

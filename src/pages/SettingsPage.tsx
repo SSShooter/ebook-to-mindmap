@@ -13,7 +13,7 @@ import { ScrollArea } from '@/components/ui/scroll-area'
 import { Settings, Download, Upload } from 'lucide-react'
 import { toast } from 'sonner'
 import { useConfigStore, useProcessingOptions } from '../stores/configStore'
-import type { SupportedLanguage } from '../services/prompts/utils'
+import type { OutputLanguageSetting } from '../services/prompts/utils'
 import { useTheme } from '@/contexts/ThemeContext'
 
 export function SettingsPage() {
@@ -189,7 +189,7 @@ export function SettingsPage() {
                 </Label>
                 <Select
                   value={outputLanguage}
-                  onValueChange={(value: SupportedLanguage) =>
+                  onValueChange={(value: OutputLanguageSetting) =>
                     setOutputLanguage(value)
                   }>
                   <SelectTrigger>
@@ -198,8 +198,12 @@ export function SettingsPage() {
                     />
                   </SelectTrigger>
                   <SelectContent>
+                    <SelectItem value="auto">
+                      {t('config.outputLanguageAuto')}
+                    </SelectItem>
                     <SelectItem value="en">English</SelectItem>
-                    <SelectItem value="zh">中文</SelectItem>
+                    <SelectItem value="zh">简体中文</SelectItem>
+                    <SelectItem value="zh-TW">繁體中文</SelectItem>
                     <SelectItem value="ja">日本語</SelectItem>
                     <SelectItem value="fr">Français</SelectItem>
                     <SelectItem value="de">Deutsch</SelectItem>

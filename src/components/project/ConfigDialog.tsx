@@ -27,7 +27,7 @@ import { useTranslation } from 'react-i18next'
 import { useConfigStore, useProcessingOptions } from '../../stores/configStore'
 import { useModelStore } from '../../stores/modelStore'
 import { useAuthStore } from '../../stores/authStore'
-import type { SupportedLanguage } from '../../services/prompts/utils'
+import type { OutputLanguageSetting } from '../../services/prompts/utils'
 import { getProviderLabel } from '../../types/ai'
 import { useState, useEffect, useEffectEvent } from 'react'
 
@@ -214,7 +214,7 @@ export function ConfigDialog({ processing }: ConfigDialogProps) {
                 </Label>
                 <Select
                   value={outputLanguage}
-                  onValueChange={(value: SupportedLanguage) =>
+                  onValueChange={(value: OutputLanguageSetting) =>
                     setOutputLanguage(value)
                   }
                   disabled={processing}>
@@ -224,8 +224,12 @@ export function ConfigDialog({ processing }: ConfigDialogProps) {
                     />
                   </SelectTrigger>
                   <SelectContent>
+                    <SelectItem value="auto">
+                      {t('config.outputLanguageAuto')}
+                    </SelectItem>
                     <SelectItem value="en">English</SelectItem>
-                    <SelectItem value="zh">中文</SelectItem>
+                    <SelectItem value="zh">简体中文</SelectItem>
+                    <SelectItem value="zh-TW">繁體中文</SelectItem>
                     <SelectItem value="ja">日本語</SelectItem>
                     <SelectItem value="fr">Français</SelectItem>
                     <SelectItem value="de">Deutsch</SelectItem>

@@ -13,7 +13,7 @@ import {
 } from './prompts'
 import type { MindElixirData } from 'mind-elixir'
 import { plaintextToMindElixir } from 'mind-elixir/plaintextConverter'
-import { getLanguageInstruction, type SupportedLanguage } from './prompts/utils'
+import { getLanguageInstruction, type OutputLanguageSetting } from './prompts/utils'
 import type { AIConfig } from '../types/ai'
 import { getProviderConfig, TOKENDANCE_APP_URL } from '../types/ai'
 import i18n from '../i18n'
@@ -62,7 +62,7 @@ export class AIService {
     title: string,
     content: string,
     bookType: 'fiction' | 'non-fiction' = 'non-fiction',
-    outputLanguage: SupportedLanguage = 'en',
+    outputLanguage: OutputLanguageSetting = 'en',
     customPrompt?: string,
     useCustomOnly: boolean = false,
     abortSignal?: AbortSignal,
@@ -108,7 +108,7 @@ export class AIService {
 
   async analyzeConnections(
     chapters: Chapter[],
-    outputLanguage: SupportedLanguage = 'en',
+    outputLanguage: OutputLanguageSetting = 'en',
     bookType: 'fiction' | 'non-fiction' = 'non-fiction',
     abortSignal?: AbortSignal,
     onStreamUpdate?: (data: { content: string; reasoning?: string }) => void
@@ -147,7 +147,7 @@ export class AIService {
   async generateOverallSummary(
     bookTitle: string,
     chapters: Chapter[],
-    outputLanguage: SupportedLanguage = 'en',
+    outputLanguage: OutputLanguageSetting = 'en',
     bookType: 'fiction' | 'non-fiction' = 'non-fiction',
     abortSignal?: AbortSignal,
     onStreamUpdate?: (data: { content: string; reasoning?: string }) => void
@@ -188,7 +188,7 @@ export class AIService {
 
   async generateCharacterRelationship(
     chapters: Chapter[],
-    outputLanguage: SupportedLanguage = 'en',
+    outputLanguage: OutputLanguageSetting = 'en',
     bookType: 'fiction' | 'non-fiction' = 'non-fiction',
     abortSignal?: AbortSignal
   ): Promise<string> {
@@ -232,7 +232,7 @@ export class AIService {
 
   async generateChapterMindMapStream(
     content: string,
-    outputLanguage: SupportedLanguage = 'en',
+    outputLanguage: OutputLanguageSetting = 'en',
     onStreamUpdate: (data: {
       plaintext: string
       mindMap: MindElixirData | null
@@ -325,7 +325,7 @@ export class AIService {
 
   async generateMindMapArrows(
     combinedMindMapData: MindElixirData,
-    outputLanguage: SupportedLanguage = 'en',
+    outputLanguage: OutputLanguageSetting = 'en',
     abortSignal?: AbortSignal
   ) {
     try {
@@ -356,7 +356,7 @@ export class AIService {
   async generateCombinedMindMap(
     bookTitle: string,
     chapters: Chapter[],
-    outputLanguage: SupportedLanguage = 'en',
+    outputLanguage: OutputLanguageSetting = 'en',
     customPrompt?: string,
     abortSignal?: AbortSignal
   ) {
@@ -396,7 +396,7 @@ export class AIService {
       plaintext: string
       mindMap: MindElixirData | null
     }) => void,
-    outputLanguage: SupportedLanguage = 'en',
+    outputLanguage: OutputLanguageSetting = 'en',
     customPrompt?: string,
     abortSignal?: AbortSignal
   ): Promise<MindElixirData> {
@@ -497,7 +497,7 @@ export class AIService {
   private async generateContentStream(
     prompt: string,
     onUpdate: (data: { content: string; reasoning?: string }) => void,
-    outputLanguage?: SupportedLanguage,
+    outputLanguage?: OutputLanguageSetting,
     abortSignal?: AbortSignal
   ): Promise<{ content: string; reasoning: string }> {
     const config = this.getCurrentConfig()
