@@ -1,17 +1,16 @@
 #!/usr/bin/env node
 /**
- * 从上个发布 tag 至今的 git log 自动生成 GitHub Release Notes（Markdown）。
+ * 从 CHANGELOG.md 提取对应版本（## v<version>）的章节作为 GitHub Release Notes。
  *
- * 兼容旧版 `app-vX.Y.Z` tag 与新版 `vX.Y.Z` tag，自动跳过 merge commit 与纯版本号提交，
- * 按 Conventional Commits 分类输出。
+ * 若 CHANGELOG.md 不存在或未找到对应版本章节，直接报错退出，防止漏写/未审核 changelog 就发版。
+ * 同时会自动查找上个发布 tag（兼容旧版 `app-vX.Y.Z` 与新版 `vX.Y.Z`），在末尾补齐 Full Changelog 对比链接。
  *
  * Usage:
  *   node scripts/generate-changelog.mjs
- *   node scripts/generate-changelog.mjs --version 0.1.4 --output release-notes.md
- *   node scripts/generate-changelog.mjs --from app-v0.1.3 --repo SSShooter/ebook-to-mindmap
+ *   node scripts/generate-changelog.mjs --check-version --version 0.2.0 --output release-notes.md
  */
 import { execFileSync } from 'node:child_process'
-import { readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -25,6 +24,7 @@ function die(msg) {
 
 function parseArgs(argv) {
   const args = {
+    file: join(repoRoot, 'CHANGELOG.md'),
     repo: process.env.GITHUB_REPOSITORY || 'SSShooter/ebook-to-mindmap',
   }
   for (let i = 0; i < argv.length; i++) {
@@ -32,8 +32,8 @@ function parseArgs(argv) {
       case '--version':
         args.version = argv[++i]
         break
-      case '--from':
-        args.from = argv[++i]
+      case '--file':
+        args.file = resolve(repoRoot, argv[++i])
         break
       case '--repo':
         args.repo = argv[++i]
@@ -49,14 +49,6 @@ function parseArgs(argv) {
     }
   }
   return args
-}
-
-function git(args) {
-  return execFileSync('git', args, {
-    cwd: repoRoot,
-    encoding: 'utf8',
-    stdio: ['ignore', 'pipe', 'pipe'],
-  }).trim()
 }
 
 function getTauriVersion() {
@@ -78,6 +70,33 @@ function getCargoVersion() {
   return match[1]
 }
 
+/** 从 CHANGELOG.md 提取 "## v<version>" 到下一个 "## " 之间的章节文本 */
+function extractChangelogSection(filePath, version) {
+  if (!existsSync(filePath)) {
+    die(`找不到 CHANGELOG 文件：${filePath}`)
+  }
+  const markdown = readFileSync(filePath, 'utf8')
+  const lines = markdown.split(/\r?\n/)
+  const headingRe = new RegExp(`^##\\s+v${version.replace(/\./g, '\\.')}(\\s|$)`)
+  const start = lines.findIndex((l) => headingRe.test(l.trim()))
+  if (start === -1) {
+    die(`CHANGELOG 里找不到 "## v${version}" 章节（请先更新 CHANGELOG.md 并核对版本号）`)
+  }
+
+  let end = lines.length
+  for (let i = start + 1; i < lines.length; i++) {
+    if (lines[i].startsWith('## ')) {
+      end = i
+      break
+    }
+  }
+  const body = lines.slice(start, end).join('\n').trim()
+  if (!body) {
+    die(`CHANGELOG 中 v${version} 章节内容为空`)
+  }
+  return body
+}
+
 function compareSemver(a, b) {
   for (let i = 0; i < 3; i++) {
     if (a[i] !== b[i]) return a[i] - b[i]
@@ -87,7 +106,11 @@ function compareSemver(a, b) {
 
 /** 找到 HEAD 可达的、且版本号不等于目标版本的最新 tag（同时兼容 v* 与 app-v*） */
 function findPreviousTag(targetVersion) {
-  const raw = git(['tag', '--merged', 'HEAD'])
+  const raw = execFileSync('git', ['tag', '--merged', 'HEAD'], {
+    cwd: repoRoot,
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'pipe'],
+  }).trim()
   if (!raw) return null
 
   const candidates = raw
@@ -110,95 +133,6 @@ function findPreviousTag(targetVersion) {
   return candidates[0].name
 }
 
-const RELEASE_NOISE_RE =
-  /^(?:chore\((?:release|build)\):\s*(?:bump|release)|release:|v?\d+\.\d+\.\d+$)/i
-
-const CONVENTIONAL_RE = /^([a-z]+)(?:\(([^)]+)\))?(!)?:\s*(.+)$/i
-
-const SECTIONS = [
-  { key: 'feat', title: '### ✨ Features', types: new Set(['feat']) },
-  { key: 'fix', title: '### 🐞 Bug Fixes', types: new Set(['fix']) },
-  {
-    key: 'improve',
-    title: '### 🔧 Improvements',
-    types: new Set(['perf', 'refactor', 'style', 'docs']),
-  },
-  { key: 'other', title: '### 📦 Other Changes', types: null },
-]
-
-function getCommits(prevTag) {
-  const range = prevTag ? `${prevTag}..HEAD` : 'HEAD'
-  const raw = git([
-    'log',
-    '--no-merges',
-    '--format=%H%x1f%h%x1f%s',
-    range,
-  ])
-  if (!raw) return []
-
-  return raw
-    .split(/\r?\n/)
-    .filter(Boolean)
-    .map((line) => {
-      const [hash, shortHash, subject] = line.split('\x1f')
-      return { hash, shortHash, subject: subject.trim() }
-    })
-    .filter((c) => !RELEASE_NOISE_RE.test(c.subject))
-}
-
-function formatCommit(commit) {
-  const m = commit.subject.match(CONVENTIONAL_RE)
-  if (m) {
-    const [, type, scope, breaking, description] = m
-    const prefix = breaking ? '**BREAKING** ' : ''
-    const scopeText = scope ? `**${scope}**: ` : ''
-    return {
-      type: type.toLowerCase(),
-      line: `- ${prefix}${scopeText}${description} (\`${commit.shortHash}\`)`,
-    }
-  }
-  return {
-    type: 'other',
-    line: `- ${commit.subject} (\`${commit.shortHash}\`)`,
-  }
-}
-
-function buildMarkdown({ version, prevTag, commits, repo }) {
-  const buckets = new Map(SECTIONS.map((s) => [s.key, []]))
-
-  for (const commit of commits) {
-    const { type, line } = formatCommit(commit)
-    const section =
-      SECTIONS.find((s) => s.types && s.types.has(type)) ||
-      SECTIONS[SECTIONS.length - 1]
-    buckets.get(section.key).push(line)
-  }
-
-  const parts = []
-  for (const section of SECTIONS) {
-    const items = buckets.get(section.key)
-    if (items.length > 0) {
-      parts.push(`${section.title}\n\n${items.join('\n')}`)
-    }
-  }
-
-  if (parts.length === 0) {
-    parts.push(
-      prevTag
-        ? `No notable changes since \`${prevTag}\`.`
-        : 'Initial release.',
-    )
-  }
-
-  if (prevTag && repo) {
-    parts.push(
-      `**Full Changelog**: https://github.com/${repo}/compare/${prevTag}...v${version}`,
-    )
-  }
-
-  return parts.join('\n\n') + '\n'
-}
-
 function main() {
   const args = parseArgs(process.argv.slice(2))
   const tauriVersion = getTauriVersion()
@@ -213,20 +147,17 @@ function main() {
   }
 
   const version = args.version || tauriVersion
-  const prevTag = args.from ?? findPreviousTag(version)
-  const commits = getCommits(prevTag)
-  const markdown = buildMarkdown({
-    version,
-    prevTag,
-    commits,
-    repo: args.repo,
-  })
+  const section = extractChangelogSection(args.file, version)
+  const prevTag = findPreviousTag(version)
+  const compareLine =
+    prevTag && args.repo && !section.includes('Full Changelog')
+      ? `\n\n**Full Changelog**: https://github.com/${args.repo}/compare/${prevTag}...v${version}`
+      : ''
+  const markdown = `${section}${compareLine}\n`
 
   if (args.output) {
     writeFileSync(args.output, markdown, 'utf8')
-    console.error(
-      `[generate-changelog] Wrote ${commits.length} commits (${prevTag ?? 'root'}..HEAD) to ${args.output}`,
-    )
+    console.error(`[generate-changelog] Wrote CHANGELOG (## v${version}) to ${args.output}`)
   } else {
     process.stdout.write(markdown)
   }

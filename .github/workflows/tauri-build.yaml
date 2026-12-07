@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
 
 # 手动从 Actions 触发发版：
-# 1. prepare：校验 tauri.conf.json 与 Cargo.toml 版本号，清理同版本旧 release/tag，拉取上个 tag 至今的 git log 生成 changelog 并创建 draft release
+# 1. prepare：校验 tauri.conf.json 与 Cargo.toml 版本号，清理同版本旧 release/tag，从 CHANGELOG.md 提取对应版本章节并创建 draft release
 # 2. publish-tauri：多平台并发构建（macOS arm64/x64、Linux、Windows x64/arm64）并上传产物到同一个 draft release
 # 3. publish：全部平台构建成功后自动将 draft release 转为正式发布（同时自动打上 vX.Y.Z tag）
 
@@ -30,7 +30,7 @@ jobs:
         with:
           node-version: lts/*
 
-      - name: Get version and generate changelog from git log
+      - name: Get version and extract release notes from CHANGELOG.md
         id: get_version
         run: |
           VERSION=$(jq -r .version src-tauri/tauri.conf.json)
