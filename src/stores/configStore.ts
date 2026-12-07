@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
-import type { SupportedLanguage } from '../services/prompts/utils'
+import type { OutputLanguageSetting } from '../services/prompts/utils'
 import type { AIProvider, AIConfig } from '../types/ai'
 import { useModelStore } from './modelStore'
 
@@ -11,7 +11,7 @@ interface ProcessingOptions {
 
   skipNonEssentialChapters: boolean
   maxSubChapterDepth: number
-  outputLanguage: SupportedLanguage
+  outputLanguage: OutputLanguageSetting
   forceUseSpine: boolean
 }
 
@@ -31,7 +31,7 @@ interface ConfigState {
 
   setSkipNonEssentialChapters: (enabled: boolean) => void
   setMaxSubChapterDepth: (depth: number) => void
-  setOutputLanguage: (language: SupportedLanguage) => void
+  setOutputLanguage: (language: OutputLanguageSetting) => void
   setForceUseSpine: (enabled: boolean) => void
 
   // 统一导入配置
@@ -50,24 +50,13 @@ const defaultAIConfig: AIConfig = {
 }
 
 
-const getBrowserLanguage = (): SupportedLanguage => {
-  if (typeof navigator === 'undefined') return 'en'
-  const lang = navigator.language || 'en'
-  const shortLang = lang.split('-')[0].toLowerCase()
-  const supported: SupportedLanguage[] = ['en', 'zh', 'ja', 'fr', 'de', 'es', 'ru', 'ko']
-  if (supported.includes(shortLang as SupportedLanguage)) {
-    return shortLang as SupportedLanguage
-  }
-  return 'en'
-}
-
 const defaultProcessingOptions: ProcessingOptions = {
   processingMode: 'mindmap',
   bookType: 'non-fiction',
 
   skipNonEssentialChapters: true,
   maxSubChapterDepth: 0,
-  outputLanguage: getBrowserLanguage(),
+  outputLanguage: 'auto',
   forceUseSpine: false,
 }
 
