@@ -15,7 +15,8 @@ import {
 import { Minus, Plus, Download, Loader2, Maximize, ScanSearch } from "lucide-react";
 
 import { cn } from "@/lib/utils";
-import { type MindElixirInstance, type MindElixirData, type NodeObj, type Options, type Theme as MindElixirTheme, SIDE } from "mind-elixir";
+import type MindElixirInstance from "mind-elixir";
+import { type MindElixirData, type NodeObj, type Options, type Theme as MindElixirTheme, SIDE } from "mind-elixir";
 import { snapdom } from "@zumer/snapdom";
 
 // Check document class for theme (works with next-themes, etc.)

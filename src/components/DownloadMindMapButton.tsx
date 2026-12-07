@@ -9,7 +9,7 @@ import {
   DropdownMenuTrigger,
 } from './ui/dropdown-menu'
 import type { MindMapRef } from './ui/mindmap'
-import type { MindElixirInstance } from 'mind-elixir'
+import type MindElixirInstance from 'mind-elixir'
 
 interface DownloadMindMapButtonProps {
   mindElixirRef:

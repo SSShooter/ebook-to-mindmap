@@ -29,7 +29,7 @@ const options = {
   alignment: 'nodes',
   editable: false,
   draggable: false,
-} as Options
+} as Partial<Options>
 
 interface BookSummary {
   title: string

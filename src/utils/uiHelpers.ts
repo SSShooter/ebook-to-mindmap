@@ -1,7 +1,8 @@
 import { toast } from 'sonner'
 import { launchMindElixir } from '@mind-elixir/open-desktop'
 import { downloadMethodList } from '@mind-elixir/export-mindmap'
-import type { MindElixirData, MindElixirInstance } from 'mind-elixir'
+import type MindElixirInstance from 'mind-elixir'
+import type { MindElixirData } from 'mind-elixir'
 import i18n from '@/i18n'
 
 /**

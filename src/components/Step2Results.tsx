@@ -77,7 +77,7 @@ interface Step2ResultsProps {
   ) => void
   onReadChapter: (chapterId: string, chapterIds: string[]) => void
   onRetry?: () => void
-  mindElixirOptions: Options
+  mindElixirOptions: Partial<Options>
 }
 
 export function Step2Results({

@@ -5,9 +5,9 @@ import { Trash2, ExternalLink, BookOpen, Loader2 } from 'lucide-react'
 import { ViewContentDialog } from './ViewContentDialog'
 import { DownloadMindMapButton } from './DownloadMindMapButton'
 import { CopyMindMapPlaintextButton } from './CopyMindMapPlaintextButton'
+import type MindElixirInstance from 'mind-elixir'
 import type {
   MindElixirData,
-  MindElixirInstance,
   NodeObj,
   Options,
 } from 'mind-elixir'
