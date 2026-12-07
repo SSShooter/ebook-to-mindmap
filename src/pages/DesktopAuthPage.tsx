@@ -1,8 +1,9 @@
 import { useEffect, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
 import { buildDesktopAuthUrl } from '@/lib/auth'
-import { MonitorCheck } from 'lucide-react'
+import { AlertCircle, ExternalLink, MonitorCheck } from 'lucide-react'
 
 /**
  * 桌面端登录中转页
@@ -28,35 +29,50 @@ export function DesktopAuthPage() {
   }, [])
 
   return (
-    <div className="flex-1 flex items-center justify-center p-6">
-      <div className="flex flex-col items-center gap-6 text-center max-w-sm">
-        <MonitorCheck className="h-14 w-14 text-primary" />
+    <div className="min-h-screen w-full flex items-center justify-center bg-background p-6">
+      <Card className="w-full max-w-md p-8 gap-6 items-center text-center">
+        <div className="flex items-center gap-2.5">
+          <img src="/icon.png" alt="eBook To Mindmap" className="h-7 w-7" />
+          <span className="font-semibold text-base tracking-tight">
+            eBook To Mindmap
+          </span>
+        </div>
+
         {token ? (
           <>
+            <div className="h-14 w-14 rounded-full bg-primary/10 flex items-center justify-center">
+              <MonitorCheck className="h-7 w-7 text-primary" />
+            </div>
             <div className="space-y-2">
-              <h2 className="text-xl font-semibold">
+              <h1 className="text-xl font-semibold text-foreground">
                 {t('desktopAuth.title', 'Login successful')}
-              </h2>
-              <p className="text-sm text-muted-foreground">
+              </h1>
+              <p className="text-sm text-muted-foreground leading-relaxed">
                 {t(
                   'desktopAuth.description',
                   'We are opening the desktop app for you. If nothing happens, click the button below.'
                 )}
               </p>
             </div>
-            <Button onClick={openDesktopApp} className="w-full">
+            <Button onClick={openDesktopApp} size="lg" className="w-full">
+              <ExternalLink className="h-4 w-4" />
               {t('desktopAuth.openApp', 'Open Desktop App')}
             </Button>
           </>
         ) : (
-          <p className="text-sm text-muted-foreground">
-            {t(
-              'desktopAuth.missingToken',
-              'Login token is missing. Please try logging in from the desktop app again.'
-            )}
-          </p>
+          <>
+            <div className="h-14 w-14 rounded-full bg-destructive/10 flex items-center justify-center">
+              <AlertCircle className="h-7 w-7 text-destructive" />
+            </div>
+            <p className="text-sm text-muted-foreground leading-relaxed">
+              {t(
+                'desktopAuth.missingToken',
+                'Login token is missing. Please try logging in from the desktop app again.'
+              )}
+            </p>
+          </>
         )}
-      </div>
+      </Card>
     </div>
   )
 }
